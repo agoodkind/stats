@@ -2,7 +2,7 @@ module github.com/agoodkind/stats
 
 go 1.26.5
 
-toolchain go1.27.3
+toolchain go1.27.5
 
 require (
 	github.com/google/go-github/v93 v93.0.0

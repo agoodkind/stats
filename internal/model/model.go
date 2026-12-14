@@ -84,8 +84,10 @@ type RepoActivity struct {
 	UpdatedAgo      string  `json:"updatedAgo"`
 	Commits         int     `json:"commits"`
 	WeightedCommits float64 `json:"weightedCommits"`
-	Stars           int     `json:"stars"`
-	Score           float64 `json:"score"`
+	// AuthoredShare is the fraction of default-branch commits that the viewer authored.
+	AuthoredShare float64 `json:"authoredShare"`
+	Stars         int     `json:"stars"`
+	Score         float64 `json:"score"`
 }
 
 // ExternalContributionEstimate represents an approximated share of an external

@@ -73,7 +73,7 @@ func TestCollectUsesProductionClientsAndPersistsHistory(t *testing.T) {
 		TotalContributions:      321,
 		LinesChanged:            30,
 		Views:                   1169,
-		OwnedRepositories:       3,
+		OwnedRepositories:       4,
 		ContributedRepositories: 2,
 	}) {
 		t.Fatalf("overview = %+v", summary.Overview)
@@ -84,7 +84,7 @@ func TestCollectUsesProductionClientsAndPersistsHistory(t *testing.T) {
 		t.Fatalf("owned language ordering = %+v", summary.Languages)
 	}
 
-	for index, want := range []float64{1100, 400, 100} {
+	for index, want := range []float64{1100, 200, 100} {
 		if math.Abs(summary.Languages[index].Weighted-want) > 0.01 {
 			t.Fatalf(
 				"language %s weight = %f, want near %f",
@@ -101,8 +101,8 @@ func TestCollectUsesProductionClientsAndPersistsHistory(t *testing.T) {
 	}
 
 	report := summary.Diagnostics
-	if report.Summary.OwnedRepositoryCount != 9 || report.Summary.IncludedOwnedCount != 3 ||
-		report.Summary.ExcludedOwnedCount != 6 || report.Summary.ExternalRepositoryCount != 2 ||
+	if report.Summary.OwnedRepositoryCount != 10 || report.Summary.IncludedOwnedCount != 3 ||
+		report.Summary.ExcludedOwnedCount != 7 || report.Summary.ExternalRepositoryCount != 2 ||
 		report.Summary.EstimatedExternalCount != 2 || report.Summary.UnknownExternalCount != 0 {
 		t.Fatalf("diagnostics counts = %+v", report.Summary)
 	}
@@ -117,6 +117,7 @@ func TestCollectUsesProductionClientsAndPersistsHistory(t *testing.T) {
 		"me/no-langs":      "missing_language_data",
 		"me/disabled-zero": "disabled",
 		"me/private":       "private",
+		"me/imported":      "no_authored_commits",
 	}
 	if len(report.Decisions) != len(reasons) {
 		t.Fatalf("inclusion decisions = %+v", report.Decisions)
@@ -314,6 +315,7 @@ func serveCollectionGraphQL(
 {"nameWithOwner":"me/recent-go","pushedAt":"`+recent+`","stargazers":{"totalCount":10},"forkCount":1,"languages":{"edges":[{"size":1000,"node":{"name":"Go","color":"#00ADD8"}},{"size":400,"node":{"name":"HTML"}}]}},
 {"nameWithOwner":"me/older-rust","pushedAt":"`+older+`","stargazers":{"totalCount":8},"forkCount":2,"languages":{"edges":[{"size":800,"node":{"name":"Rust","color":"#dea584"}}]}},
 {"nameWithOwner":"me/shared-sdk","pushedAt":"`+oldest+`","stargazers":{"totalCount":6},"languages":{"edges":[{"size":400,"node":{"name":"Go"}},{"size":400,"node":{"name":"TypeScript"}}]}},
+{"nameWithOwner":"me/imported","pushedAt":"`+recent+`","languages":{"edges":[{"size":5000,"node":{"name":"C"}}]}},
 {"nameWithOwner":"me/forked-go","isFork":true,"languages":{"edges":[{"size":999,"node":{"name":"Go"}}]}},
 {"nameWithOwner":"me/excluded-repo","languages":{"edges":[{"size":555,"node":{"name":"Go"}}]}},
 {"nameWithOwner":"me/archived-old","isArchived":true,"languages":{"edges":[{"size":700,"node":{"name":"Python"}}]}},
@@ -337,9 +339,20 @@ func serveCollectionGraphQL(
 			t.Error("collector requested private repository commits")
 		}
 
+		if payload.Variables.Name == "imported" {
+			_, _ = io.WriteString(
+				writer,
+				`{"data":{"repository":{"defaultBranchRef":{"target":{"allCommits":{"totalCount":3},"history":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}}}}`,
+			)
+
+			return
+		}
+
 		date := recent
+		allCommits := "1"
 		if payload.Variables.Name == "older-rust" {
 			date = older
+			allCommits = "2"
 		}
 
 		if payload.Variables.Name == "shared-sdk" {
@@ -348,7 +361,7 @@ func serveCollectionGraphQL(
 
 		_, _ = io.WriteString(
 			writer,
-			`{"data":{"repository":{"defaultBranchRef":{"target":{"history":{"nodes":[{"additions":1,"deletions":2,"committedDate":"`+date+`"}],"pageInfo":{"hasNextPage":false}}}}}}}`,
+			`{"data":{"repository":{"defaultBranchRef":{"target":{"allCommits":{"totalCount":`+allCommits+`},"history":{"nodes":[{"additions":1,"deletions":2,"committedDate":"`+date+`"}],"pageInfo":{"hasNextPage":false}}}}}}}`,
 		)
 	default:
 		if !strings.Contains(payload.Query, "year2026:") {

@@ -3,7 +3,10 @@ query RepositoryCommitActivity($owner: String!, $name: String!, $actorID: ID!, $
     defaultBranchRef {
       target {
         ... on Commit {
-          history(first: 100, author: {id: $actorID}, after: $cursor) {
+          allCommits: history {
+            totalCount
+          }
+          history(first: 50, author: {id: $actorID}, after: $cursor) {
             nodes {
               additions
               deletions

@@ -41,7 +41,7 @@ Every section is optional; defaults below are applied to anything you omit.
 
 ### `[recency]`
 
-Each commit you authored is weighted as `max(floor, 0.5 ^ (commit_age / half_life))`. The weighted sum drives the top-repos score and scales each repo's language-byte contribution.
+Each commit you authored is weighted as `max(floor, 0.5 ^ (commit_age / half_life))`. The weighted sum drives the top-repos score and scales each repo's language-byte contribution. Language bytes are also multiplied by your share of the repo's default-branch commits, and a repo without commits that you authored does not count toward languages.
 
 | Key | Default | Effect |
 | --- | --- | --- |

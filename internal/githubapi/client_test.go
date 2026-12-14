@@ -245,7 +245,7 @@ func TestFetchContributorActivityPaginates(t *testing.T) {
 
 				_, _ = io.WriteString(
 					writer,
-					`{"data":{"repository":{"defaultBranchRef":{"target":{"history":{"nodes":[{"additions":4,"deletions":6,"committedDate":"2026-01-01T00:00:00Z"}],"pageInfo":{"hasNextPage":true,"endCursor":"cursor-1"}}}}}}}`,
+					`{"data":{"repository":{"defaultBranchRef":{"target":{"allCommits":{"totalCount":8},"history":{"nodes":[{"additions":4,"deletions":6,"committedDate":"2026-01-01T00:00:00Z"}],"pageInfo":{"hasNextPage":true,"endCursor":"cursor-1"}}}}}}}`,
 				)
 
 				return
@@ -257,7 +257,7 @@ func TestFetchContributorActivityPaginates(t *testing.T) {
 
 			_, _ = io.WriteString(
 				writer,
-				`{"data":{"repository":{"defaultBranchRef":{"target":{"history":{"nodes":[{"additions":8,"deletions":2,"committedDate":"2025-01-01T00:00:00Z"}],"pageInfo":{"hasNextPage":false}}}}}}}`,
+				`{"data":{"repository":{"defaultBranchRef":{"target":{"allCommits":{"totalCount":8},"history":{"nodes":[{"additions":8,"deletions":2,"committedDate":"2025-01-01T00:00:00Z"}],"pageInfo":{"hasNextPage":false}}}}}}}`,
 			)
 		}),
 	)
@@ -282,7 +282,8 @@ func TestFetchContributorActivityPaginates(t *testing.T) {
 	}
 
 	if pages.Load() != 2 || len(activities) != 1 || activities[0].Commits != 2 ||
-		math.Abs(activities[0].WeightedCommits-1.5) > 0.001 || additions != 12 || deletions != 8 {
+		math.Abs(activities[0].WeightedCommits-1.5) > 0.001 ||
+		math.Abs(activities[0].AuthoredShare-0.25) > 0.001 || additions != 12 || deletions != 8 {
 		t.Fatalf(
 			"activity = %+v additions=%d deletions=%d pages=%d",
 			activities,

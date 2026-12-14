@@ -1,99 +1,17 @@
-{{ define "top_repos_style" }}.title {
-  font-size: 14px;
-  font-weight: 600;
-  color: rgb(3, 102, 214);
-  padding: 0 0 0.5em 0.25em;
-}
-
-#gh-dark-mode-only:target .title {
-  color: #58a6ff;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.card {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid rgb(225, 228, 232);
-  border-radius: 6px;
-  padding: 6px 8px;
-  gap: 2px;
-  height: 74px;
-  min-width: 0;
-  overflow: hidden;
-  transform: translateX(-200%);
-  animation: slideIn 1.6s ease-in-out forwards;
-}
-
-#gh-dark-mode-only:target .card {
-  border-color: #30363d;
-}
-
-.card .name {
-  font-weight: 600;
-  font-size: 12px;
-  color: rgb(36, 41, 46);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#gh-dark-mode-only:target .card .name {
-  color: #c9d1d9;
-}
-
-.card .desc {
-  color: rgb(106, 115, 125);
-  font-size: 10px;
-  line-height: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#gh-dark-mode-only:target .card .desc {
-  color: #8b949e;
-}
-
-.card .stats {
-  color: rgb(106, 115, 125);
-  font-size: 11px;
-  margin-top: auto;
-}
-
-#gh-dark-mode-only:target .card .stats {
-  color: #8b949e;
-}
-
-.pill {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  vertical-align: middle;
-  margin-right: 5px;
-}
+{{ define "top_repos_style" }}.card { fill: none; stroke: rgb(225, 228, 232); }
+#gh-dark-mode-only:target .card { stroke: #30363d; }
+.small { font-size: 10px; }
+.stats { font-size: 11px; }
 {{ end }}
-{{ define "top_repos" }}<rect x="5" y="{{ .Frame.Top }}" width="{{ .Frame.Width }}" height="{{ .Frame.Height }}" rx="6" ry="6" class="background" />
-<foreignObject x="21" y="{{ .Frame.ContentTop }}" width="{{ .Frame.ContentWidth }}" height="{{ .Frame.ContentHeight }}">
-<div xmlns="http://www.w3.org/1999/xhtml">
 
-<div class="title">{{ .Name }}&#39;s Top GitHub Repos</div>
-
-<div class="grid">
-{{ range $index, $repo := .Repos }}
-<div class="card" style="animation-delay: {{ $repo.AnimationDelayMs }}ms">
-<div class="name"><span class="pill" style="background-color: {{ $repo.LangColor }};"></span>{{ $repo.RepositoryName }}</div>
-<div class="desc">{{ $repo.Description }}</div>
-<div class="stats">&#9733; {{ $repo.StarsDisplay }} &#183; {{ $repo.UpdatedAgo }}</div>
-</div>
-{{ end }}
-</div>
-
-</div>
-</foreignObject>{{ end }}
+{{ define "top_repos" }}<g transform="translate(0 {{ .Frame.Top }})">
+{{ template "frame" .Frame }}
+<text x="25" y="31" class="title">{{ .Name }}&#39;s Top GitHub Repos</text>
+{{ range .Repos }}<g transform="translate({{ .X }} {{ .Y }})"><g class="appear" style="animation-delay: {{ .AnimationDelayMs }}ms">
+<rect width="{{ .Width }}" height="74" rx="6" class="card" />
+<circle cx="13" cy="17" r="4.5" fill="{{ .LangColor }}" class="dot" />
+<text x="23" y="21" class="strong">{{ .RepositoryName }}</text>
+<text x="9" y="39" class="muted small">{{ .Description }}</text>
+<text x="9" y="61" class="muted stats">&#9733; {{ .StarsDisplay }} &#183; {{ .UpdatedAgo }}</text>
+</g></g>
+{{ end }}</g>{{ end }}

@@ -31,37 +31,37 @@ const (
 	// 846px README area of a GitHub profile.
 	columnWidth = 415
 	cardMargin  = 5
-	cardPadding = 16
+	// contentLeft and contentWidth describe the area inside the card padding.
+	contentLeft  = 21
+	contentWidth = columnWidth - 2*contentLeft
 	// overviewCardHeight fits the title and the seven rows of totals.
 	overviewCardHeight = 240
-	// languagesChromeHeight covers the h2, the progress bar, and the
-	// foreignObject vertical chrome above and below the language pills.
-	languagesChromeHeight = 90
-	// languagesItemRowHeight sets both the li height in the template and the
-	// height reserved for each row of the card.
-	languagesItemRowHeight = 22
-	// languagesMaxRowHeight limits how far rows spread when the card grows to
-	// match the left column.
-	languagesMaxRowHeight = 40
-	// languagesContainerWidth is the inner width of the foreignObject the
-	// language list flows inside.
-	languagesContainerWidth = columnWidth - 2*(cardMargin+cardPadding)
-	// languagesItemBasePx covers the octicon, its margin, the lang span's
-	// trailing margin, and the li margin-right so the rest of the width is
-	// just the label + percent text.
-	languagesItemBasePx = 48
-	// languagesCharPx is a pessimistic 12px sans-serif char width. We
-	// overestimate so the packing simulation always produces at least as many
-	// rows as the browser will, never fewer.
-	languagesCharPx       = 7
+
+	topReposColumns      = 2
+	topReposGridTop      = 45
+	topReposCardHeight   = 74
+	topReposGridGap      = 8
+	topReposBottom       = 21
+	topReposMinSVGHeight = 150
+	repoCardWidth        = (contentWidth - topReposGridGap) / topReposColumns
+	repoNameSize         = 12
+	repoNameInset        = 32
+	repoDescriptionSize  = 10
+	repoDescriptionInset = 18
+
+	languagesColumns     = 2
+	languagesColumnGap   = 28
+	languagesColumnWidth = (contentWidth - languagesColumnGap) / languagesColumns
+	// languagesFirstRow is the text baseline of the first row below the bar.
+	languagesFirstRow     = 80
+	languagesBottom       = 20
+	languagesMinRowHeight = 22
+	languagesMaxRowHeight = 34
 	languagesMinSVGHeight = 140
-	// languagesVerticalPadding is the space above and below the card content.
-	languagesVerticalPadding = 12
-	topReposFrameHeight      = 42
-	topReposTitleHeight      = 34
-	topReposCardHeight       = 74
-	topReposGridGap          = 8
-	topReposMinSVGHeight     = 150
+	// languagesBarGap separates neighboring colors in the bar.
+	languagesBarGap      = 1.5
+	languagesBarMinWidth = 0.5
+	percentScale         = 100
 )
 
 var hexColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
@@ -72,12 +72,9 @@ type svgTemplateData interface {
 
 // cardFrame positions one card inside a column image.
 type cardFrame struct {
-	Top           int
-	Width         int
-	Height        int
-	ContentTop    int
-	ContentWidth  int
-	ContentHeight int
+	Top    int
+	Width  int
+	Height int
 }
 
 type columnLeftData struct {
@@ -110,22 +107,28 @@ type overviewTemplateData struct {
 }
 
 type languageTemplateData struct {
-	Frame         cardFrame
-	Name          string
-	Items         []languageTemplateItem
-	RowHeight     int
-	ListMaxHeight int
+	Frame    cardFrame
+	Name     string
+	BarWidth int
+	Items    []languageTemplateItem
 }
 
 type languageTemplateItem struct {
 	Name              string
 	Color             string
-	PercentageValue   float64
 	PercentageDisplay string
 	AnimationDelayMs  int
+	X                 int
+	Y                 float64
+	PercentX          int
+	BarX              float64
+	BarWidth          float64
 }
 
 type topRepoView struct {
+	X                int
+	Y                int
+	Width            int
 	RepositoryName   string
 	Description      string
 	LangColor        string
@@ -140,7 +143,7 @@ type topReposTemplateData struct {
 	Repos []topRepoView
 }
 
-const animationDelayStepMs = 150
+const animationDelayStepMs = 40
 
 // Options controls render-time behavior that is not part of the data model
 // (e.g. percentage-compression shape for the languages chart).
@@ -208,10 +211,10 @@ func WriteSVGs(summary internalmodel.StatsSummary, opts Options) error {
 
 func buildColumnLeft(summary internalmodel.StatsSummary) columnLeftData {
 	overview := buildOverviewTemplateData(summary.Overview)
-	overview.Frame = newCardFrame(0, overviewCardHeight, cardPadding)
+	overview.Frame = newCardFrame(0, overviewCardHeight)
 	topRepos := buildTopReposTemplateData(summary.Overview.Name, summary.TopRepos)
 	topReposHeight := topReposSVGHeight(len(topRepos.Repos))
-	topRepos.Frame = newCardFrame(overviewCardHeight, topReposHeight, cardPadding)
+	topRepos.Frame = newCardFrame(overviewCardHeight, topReposHeight)
 
 	return columnLeftData{
 		Width:    columnWidth,
@@ -223,17 +226,11 @@ func buildColumnLeft(summary internalmodel.StatsSummary) columnLeftData {
 
 // newCardFrame places a card in a slot of the column. The slot starts at
 // offset and includes the empty margin around the card.
-func newCardFrame(offset int, slotHeight int, verticalPadding int) cardFrame {
-	width := columnWidth - 2*cardMargin
-	height := slotHeight - 2*cardMargin
-
+func newCardFrame(offset int, slotHeight int) cardFrame {
 	return cardFrame{
-		Top:           offset + cardMargin,
-		Width:         width,
-		Height:        height,
-		ContentTop:    offset + cardMargin + verticalPadding,
-		ContentWidth:  width - 2*cardPadding,
-		ContentHeight: height - 2*verticalPadding,
+		Top:    offset + cardMargin,
+		Width:  columnWidth - 2*cardMargin,
+		Height: slotHeight - 2*cardMargin,
 	}
 }
 
@@ -297,71 +294,62 @@ func buildLanguageTemplateData(
 		totalCompressed += compress(language.Weighted)
 	}
 
+	rows := (len(languages) + languagesColumns - 1) / languagesColumns
+	svgHeight := max(languagesSVGHeight(rows), languagesMinSVGHeight, minimumHeight)
+	rowHeight := languageRowHeight(rows, svgHeight)
 	items := make([]languageTemplateItem, 0, len(languages))
+	barX := float64(contentLeft)
+
 	for index, language := range languages {
-		percentage := 0.0
+		share := 0.0
 		if totalCompressed > 0 {
-			percentage = clampPercentage(100 * compress(language.Weighted) / totalCompressed)
+			share = compress(language.Weighted) / totalCompressed
 		}
 
+		barWidth := share * contentWidth
 		items = append(
 			items,
 			languageTemplateItem{
 				Name:              strings.TrimSpace(language.Name),
 				Color:             sanitizeColor(language.Color),
-				PercentageValue:   percentage,
-				PercentageDisplay: fmt.Sprintf("%.2f", percentage),
+				PercentageDisplay: fmt.Sprintf("%.2f", clampPercentage(percentScale*share)),
 				AnimationDelayMs:  index * animationDelayStepMs,
+				X:                 contentLeft + index/rows*(languagesColumnWidth+languagesColumnGap),
+				Y:                 languagesFirstRow + float64(index%rows)*rowHeight,
+				PercentX:          languagesColumnWidth,
+				BarX:              barX,
+				BarWidth:          max(barWidth-languagesBarGap, languagesBarMinWidth),
 			},
 		)
+		barX += barWidth
 	}
 
-	rows := packLanguageRows(items)
-	svgHeight := max(
-		languagesChromeHeight+rows*languagesItemRowHeight,
-		languagesMinSVGHeight,
-		minimumHeight,
-	)
 	displayName := strings.TrimSpace(name)
 	if displayName == "" {
 		displayName = topRepositoryNameDefault
 	}
 
 	return languageTemplateData{
-		Frame:         newCardFrame(0, svgHeight, languagesVerticalPadding),
-		Name:          displayName,
-		Items:         items,
-		RowHeight:     languagesItemRowHeight,
-		ListMaxHeight: rows * languagesMaxRowHeight,
+		Frame:    newCardFrame(0, svgHeight),
+		Name:     displayName,
+		BarWidth: contentWidth,
+		Items:    items,
 	}
 }
 
-// packLanguageRows simulates the browser's first-fit inline-flex wrap so the
-// SVG can be sized to the actual row count rather than a fixed estimate. Each
-// item's width is approximated from the visible character count; widths are
-// pessimistic on purpose so the simulation never undercounts rows.
-func packLanguageRows(items []languageTemplateItem) int {
-	if len(items) == 0 {
-		return 0
+func languagesSVGHeight(rows int) int {
+	return 2*cardMargin + languagesFirstRow + (rows-1)*languagesMinRowHeight + languagesBottom
+}
+
+// languageRowHeight spreads the rows over the card, up to a comfortable limit.
+func languageRowHeight(rows int, svgHeight int) float64 {
+	if rows <= 1 {
+		return languagesMinRowHeight
 	}
 
-	rows := 1
-	rowWidth := 0
+	extra := float64(svgHeight-languagesSVGHeight(rows)) / float64(rows-1)
 
-	for _, item := range items {
-		itemWidth := languagesItemBasePx + languagesCharPx*(len(
-			item.Name,
-		)+len(item.PercentageDisplay)+1)
-		if rowWidth > 0 && rowWidth+itemWidth > languagesContainerWidth {
-			rows++
-			rowWidth = itemWidth
-			continue
-		}
-
-		rowWidth += itemWidth
-	}
-
-	return rows
+	return min(languagesMinRowHeight+extra, languagesMaxRowHeight)
 }
 
 func buildTopReposTemplateData(
@@ -373,8 +361,19 @@ func buildTopReposTemplateData(
 		rows = append(
 			rows,
 			topRepoView{
-				RepositoryName:   stripOwnerPrefix(strings.TrimSpace(repo.RepositoryName)),
-				Description:      truncateString(strings.TrimSpace(repo.Description), 38),
+				X:     contentLeft + index%topReposColumns*(repoCardWidth+topReposGridGap),
+				Y:     topReposGridTop + index/topReposColumns*(topReposCardHeight+topReposGridGap),
+				Width: repoCardWidth,
+				RepositoryName: fitText(
+					stripOwnerPrefix(strings.TrimSpace(repo.RepositoryName)),
+					repoNameSize,
+					repoCardWidth-repoNameInset,
+				),
+				Description: fitText(
+					strings.TrimSpace(repo.Description),
+					repoDescriptionSize,
+					repoCardWidth-repoDescriptionInset,
+				),
 				LangColor:        sanitizeColor(repo.LangColor),
 				StarsDisplay:     formatInteger(repo.Stars),
 				UpdatedAgo:       repo.UpdatedAgo,
@@ -396,13 +395,10 @@ func topReposSVGHeight(repoCount int) int {
 		return topReposMinSVGHeight
 	}
 
-	rowCount := (repoCount + 1) / 2
-	contentHeight := topReposTitleHeight + rowCount*topReposCardHeight
-	if rowCount > 1 {
-		contentHeight += (rowCount - 1) * topReposGridGap
-	}
+	rowCount := (repoCount + topReposColumns - 1) / topReposColumns
+	gridHeight := rowCount*(topReposCardHeight+topReposGridGap) - topReposGridGap
 
-	return max(topReposFrameHeight+contentHeight, topReposMinSVGHeight)
+	return max(2*cardMargin+topReposGridTop+gridHeight+topReposBottom, topReposMinSVGHeight)
 }
 
 // compressionMode mirrors the LanguagesCompression enum from config but is
@@ -439,18 +435,6 @@ func compressionFor(mode string) func(float64) float64 {
 			return math.Sqrt(value)
 		}
 	}
-}
-
-func truncateString(value string, maxLen int) string {
-	if len(value) <= maxLen {
-		return value
-	}
-
-	if maxLen <= 1 {
-		return value[:maxLen]
-	}
-
-	return value[:maxLen-1] + "…"
 }
 
 func stripOwnerPrefix(repositoryName string) string {

@@ -1,23 +1,25 @@
-{{ define "shared_style" }}svg {
-  font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji;
-  font-size: 14px;
-  line-height: 21px;
+{{ define "shared_style" }}text {
+  font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif;
+  font-size: 12px;
 }
 
-.background {
-  fill: white;
-  stroke: rgb(225, 228, 232);
-  stroke-width: 1px;
-}
+.background { fill: white; stroke: rgb(225, 228, 232); stroke-width: 1px; }
+#gh-dark-mode-only:target .background { fill: #0d1117; stroke-width: 0.5px; }
+.title { font-size: 14px; font-weight: 600; fill: rgb(3, 102, 214); }
+#gh-dark-mode-only:target .title { fill: #58a6ff; }
+.strong { font-weight: 600; fill: rgb(36, 41, 46); }
+#gh-dark-mode-only:target .strong { fill: #c9d1d9; }
+.muted { fill: rgb(88, 96, 105); }
+#gh-dark-mode-only:target .muted { fill: #8b949e; }
+.dot { stroke: rgba(128, 128, 128, 0.5); stroke-width: 0.5px; }
 
-#gh-dark-mode-only:target .background {
-  fill: #0d1117;
-  stroke-width: 0.5px;
+.appear { animation: appear 0.5s ease-out backwards; }
+@keyframes appear {
+  from { opacity: 0; transform: translateX(-16px); }
 }
-
-@keyframes slideIn {
-  to {
-    transform: translateX(0);
-  }
+@media (prefers-reduced-motion: reduce) {
+  .appear { animation: none; }
 }
 {{ end }}
+
+{{ define "frame" }}<rect x="5" y="0" width="{{ .Width }}" height="{{ .Height }}" rx="6" class="background" />{{ end }}

@@ -26,6 +26,7 @@ type githubService interface {
 		ctx context.Context,
 	) (internalmodel.ViewerSummary, []internalmodel.Repository, []internalmodel.Repository, error)
 	FetchTotalContributions(ctx context.Context) (int, error)
+	FetchContributionCalendar(ctx context.Context) (internalmodel.ContributionCalendar, error)
 	FetchContributorActivity(
 		ctx context.Context,
 		repositories []internalmodel.Repository,
@@ -81,6 +82,7 @@ type activityData struct {
 	publicOwned          []internalmodel.Repository
 	externalRepositories []internalmodel.Repository
 	contributionCount    int
+	calendar             internalmodel.ContributionCalendar
 	activities           []internalmodel.RepoActivity
 	additions            int
 	deletions            int
@@ -254,10 +256,6 @@ func (collector *Collector) Collect(
 	// config.toml) so the header number matches what the rest of the SVGs
 	// reflect.
 	activeOwned := filterActiveOwned(cfg, data.publicOwned)
-	contributedRepos := data.externalRepositories
-	if cfg.ContributedInclude == internalconfig.ContributedPublicOnly {
-		contributedRepos = filterPublic(data.externalRepositories)
-	}
 
 	return internalmodel.StatsSummary{
 		Overview: internalmodel.OverviewStats{
@@ -268,10 +266,11 @@ func (collector *Collector) Collect(
 			LinesChanged:            data.additions + data.deletions + data.externalAdditions + data.externalDeletions,
 			Views:                   views,
 			OwnedRepositories:       len(activeOwned),
-			ContributedRepositories: len(contributedRepos),
+			ContributedRepositories: countContributed(cfg, data.externalRepositories),
 		},
 		Languages: effectiveLanguage,
 		TopRepos:  topRepos,
+		Calendar:  data.calendar,
 		Diagnostics: internalmodel.DiagnosticsReport{
 			Scope: diagnosticsScope,
 			Summary: buildDiagnosticsSummary(
@@ -318,6 +317,13 @@ func (collector *Collector) fetchActivity(
 		return data, fmt.Errorf("fetch total contributions: %w", err)
 	}
 
+	data.calendar, err = collector.client.FetchContributionCalendar(ctx)
+	if err != nil {
+		slog.ErrorContext(ctx, "fetch contribution calendar", "error", err)
+
+		return data, fmt.Errorf("fetch contribution calendar: %w", err)
+	}
+
 	data.activities, data.additions, data.deletions, err = collector.client.FetchContributorActivity(
 		ctx,
 		data.publicOwned,
@@ -347,6 +353,19 @@ func (collector *Collector) fetchActivity(
 	}
 
 	return data, nil
+}
+
+// countContributed applies the contributed.include setting to the number of
+// outside repositories on the overview card.
+func countContributed(
+	cfg internalconfig.Config,
+	repositories []internalmodel.Repository,
+) int {
+	if cfg.ContributedInclude == internalconfig.ContributedPublicOnly {
+		return len(filterPublic(repositories))
+	}
+
+	return len(repositories)
 }
 
 // filterPublic returns only repositories whose IsPrivate is false. Used to
@@ -545,6 +564,10 @@ func (collector *Collector) collectLanguages(
 
 		for _, language := range repository.Languages {
 			if _, excluded := cfg.ExcludedLangs[strings.ToLower(language.Name)]; excluded {
+				continue
+			}
+
+			if cfg.ExcludesRepoLanguage(repository.NameWithOwner, language.Name) {
 				continue
 			}
 

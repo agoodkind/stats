@@ -1,0 +1,23 @@
+{{ define "shared_style" }}svg {
+  font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.background {
+  fill: white;
+  stroke: rgb(225, 228, 232);
+  stroke-width: 1px;
+}
+
+#gh-dark-mode-only:target .background {
+  fill: #0d1117;
+  stroke-width: 0.5px;
+}
+
+@keyframes slideIn {
+  to {
+    transform: translateX(0);
+  }
+}
+{{ end }}

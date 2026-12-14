@@ -1,5 +1,5 @@
-// Package render turns a collected StatsSummary into the overview, languages,
-// and top_repos SVG files written under generated/.
+// Package render turns a collected StatsSummary into the SVG files written
+// under generated/: two card columns, a 3D contribution graph, and a snake.
 package render
 
 import (
@@ -18,25 +18,34 @@ import (
 	internalmodel "github.com/agoodkind/stats/internal/model"
 )
 
-//go:embed templates/*.svg.tmpl
+//go:embed templates/*.svg.tmpl templates/cards/*.svg.tmpl
 var embeddedTemplates embed.FS
 
 const (
 	generatedDirectory       = "generated"
-	overviewTemplatePath     = "templates/overview.svg.tmpl"
-	languagesTemplatePath    = "templates/languages.svg.tmpl"
-	topReposTemplatePath     = "templates/top_repos.svg.tmpl"
+	columnLeftTemplate       = "column_left.svg.tmpl"
+	columnRightTemplate      = "column_right.svg.tmpl"
 	fallbackColor            = "#586069"
 	topRepositoryNameDefault = "Top GitHub Repos"
+	// columnWidth lets two columns and the space between them fit in the
+	// 846px README area of a GitHub profile.
+	columnWidth = 415
+	cardMargin  = 5
+	cardPadding = 16
+	// overviewCardHeight fits the title and the seven rows of totals.
+	overviewCardHeight = 240
 	// languagesChromeHeight covers the h2, the progress bar, and the
 	// foreignObject vertical chrome above and below the language pills.
 	languagesChromeHeight = 90
 	// languagesItemRowHeight sets both the li height in the template and the
 	// height reserved for each row of the card.
 	languagesItemRowHeight = 22
+	// languagesMaxRowHeight limits how far rows spread when the card grows to
+	// match the left column.
+	languagesMaxRowHeight = 40
 	// languagesContainerWidth is the inner width of the foreignObject the
 	// language list flows inside.
-	languagesContainerWidth = 318
+	languagesContainerWidth = columnWidth - 2*(cardMargin+cardPadding)
 	// languagesItemBasePx covers the octicon, its margin, the lang span's
 	// trailing margin, and the li margin-right so the rest of the width is
 	// just the label + percent text.
@@ -46,11 +55,13 @@ const (
 	// rows as the browser will, never fewer.
 	languagesCharPx       = 7
 	languagesMinSVGHeight = 140
-	topReposFrameHeight   = 42
-	topReposTitleHeight   = 34
-	topReposCardHeight    = 74
-	topReposGridGap       = 8
-	topReposMinSVGHeight  = 150
+	// languagesVerticalPadding is the space above and below the card content.
+	languagesVerticalPadding = 12
+	topReposFrameHeight      = 42
+	topReposTitleHeight      = 34
+	topReposCardHeight       = 74
+	topReposGridGap          = 8
+	topReposMinSVGHeight     = 150
 )
 
 var hexColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
@@ -59,7 +70,35 @@ type svgTemplateData interface {
 	svgTemplateMarker()
 }
 
+// cardFrame positions one card inside a column image.
+type cardFrame struct {
+	Top           int
+	Width         int
+	Height        int
+	ContentTop    int
+	ContentWidth  int
+	ContentHeight int
+}
+
+type columnLeftData struct {
+	Width    int
+	Height   int
+	Overview overviewTemplateData
+	TopRepos topReposTemplateData
+}
+
+func (columnLeftData) svgTemplateMarker() {}
+
+type columnRightData struct {
+	Width     int
+	Height    int
+	Languages languageTemplateData
+}
+
+func (columnRightData) svgTemplateMarker() {}
+
 type overviewTemplateData struct {
+	Frame                   cardFrame
 	Name                    string
 	Stars                   string
 	Forks                   string
@@ -70,17 +109,13 @@ type overviewTemplateData struct {
 	ContributedRepositories string
 }
 
-func (overviewTemplateData) svgTemplateMarker() {}
-
 type languageTemplateData struct {
-	Name                string
-	Items               []languageTemplateItem
-	RowHeight           int
-	SVGHeight           int
-	ForeignObjectHeight int
+	Frame         cardFrame
+	Name          string
+	Items         []languageTemplateItem
+	RowHeight     int
+	ListMaxHeight int
 }
-
-func (languageTemplateData) svgTemplateMarker() {}
 
 type languageTemplateItem struct {
 	Name              string
@@ -100,13 +135,10 @@ type topRepoView struct {
 }
 
 type topReposTemplateData struct {
-	Name                string
-	Repos               []topRepoView
-	SVGHeight           int
-	ForeignObjectHeight int
+	Frame cardFrame
+	Name  string
+	Repos []topRepoView
 }
-
-func (topReposTemplateData) svgTemplateMarker() {}
 
 const animationDelayStepMs = 150
 
@@ -119,59 +151,115 @@ type Options struct {
 	LanguagesCompression string
 }
 
-// WriteSVGs renders the three stats-gh SVGs (overview, languages, top_repos)
-// from the supplied summary into the generated/ directory.
+// WriteSVGs renders every profile image into the generated/ directory.
+//
+// It writes column_left.svg, column_right.svg, contributions_3d.svg, and
+// snake.svg. Both columns have the same height unless the languages need more
+// space than the left column. It returns an error when it cannot plan the
+// snake's path, render a template, or write a file.
+//
+// For example:
+//
+//	err := render.WriteSVGs(summary, render.Options{LanguagesCompression: "sqrt"})
+//	if err != nil {
+//		return err
+//	}
+//	_, err = os.Stat("generated/snake.svg") // err is nil because the file exists
 func WriteSVGs(summary internalmodel.StatsSummary, opts Options) error {
 	if err := os.MkdirAll(generatedDirectory, 0o755); err != nil {
 		slog.Error("create generated directory", "directory", generatedDirectory, "error", err)
 		return fmt.Errorf("create generated directory: %w", err)
 	}
 
-	if err := writeTemplate(
-		filepath.Join(generatedDirectory, "overview.svg"),
-		overviewTemplatePath,
-		buildOverviewTemplateData(summary.Overview),
-	); err != nil {
+	left := buildColumnLeft(summary)
+	if err := writeTemplate("column_left.svg", columnLeftTemplate, left); err != nil {
 		return err
 	}
 
-	if err := writeTemplate(
-		filepath.Join(generatedDirectory, "languages.svg"),
-		languagesTemplatePath,
-		buildLanguageTemplateData(
-			summary.Overview.Name,
-			summary.Languages,
-			opts.LanguagesCompression,
-		),
-	); err != nil {
-		return err
-	}
-
-	return writeTemplate(
-		filepath.Join(generatedDirectory, "top_repos.svg"),
-		topReposTemplatePath,
-		buildTopReposTemplateData(summary.Overview.Name, summary.TopRepos),
+	languages := buildLanguageTemplateData(
+		summary.Overview.Name,
+		summary.Languages,
+		opts.LanguagesCompression,
+		left.Height,
 	)
+	right := columnRightData{
+		Width:     columnWidth,
+		Height:    languages.Frame.Height + 2*cardMargin,
+		Languages: languages,
+	}
+	if err := writeTemplate("column_right.svg", columnRightTemplate, right); err != nil {
+		return err
+	}
+
+	if err := writeSVG(
+		"contributions_3d.svg",
+		renderContributions3D(summary.Overview.Name, summary.Calendar),
+	); err != nil {
+		return err
+	}
+
+	snakeSVG, err := renderSnake(summary.Calendar)
+	if err != nil {
+		return err
+	}
+
+	return writeSVG("snake.svg", snakeSVG)
 }
 
-func writeTemplate(outputPath string, templatePath string, data svgTemplateData) error {
-	parsedTemplate, err := template.New(filepath.Base(templatePath)).ParseFS(
+func buildColumnLeft(summary internalmodel.StatsSummary) columnLeftData {
+	overview := buildOverviewTemplateData(summary.Overview)
+	overview.Frame = newCardFrame(0, overviewCardHeight, cardPadding)
+	topRepos := buildTopReposTemplateData(summary.Overview.Name, summary.TopRepos)
+	topReposHeight := topReposSVGHeight(len(topRepos.Repos))
+	topRepos.Frame = newCardFrame(overviewCardHeight, topReposHeight, cardPadding)
+
+	return columnLeftData{
+		Width:    columnWidth,
+		Height:   overviewCardHeight + topReposHeight,
+		Overview: overview,
+		TopRepos: topRepos,
+	}
+}
+
+// newCardFrame places a card in a slot of the column. The slot starts at
+// offset and includes the empty margin around the card.
+func newCardFrame(offset int, slotHeight int, verticalPadding int) cardFrame {
+	width := columnWidth - 2*cardMargin
+	height := slotHeight - 2*cardMargin
+
+	return cardFrame{
+		Top:           offset + cardMargin,
+		Width:         width,
+		Height:        height,
+		ContentTop:    offset + cardMargin + verticalPadding,
+		ContentWidth:  width - 2*cardPadding,
+		ContentHeight: height - 2*verticalPadding,
+	}
+}
+
+func writeTemplate(filename string, templateName string, data svgTemplateData) error {
+	parsedTemplate, err := template.ParseFS(
 		embeddedTemplates,
-		templatePath,
+		"templates/*.svg.tmpl",
+		"templates/cards/*.svg.tmpl",
 	)
 	if err != nil {
-		slog.Error("parse svg template", "template", templatePath, "error", err)
-		return fmt.Errorf("parse template %q: %w", templatePath, err)
+		slog.Error("parse svg templates", "error", err)
+		return fmt.Errorf("parse svg templates: %w", err)
 	}
 
 	var buffer bytes.Buffer
-	if err := parsedTemplate.Execute(&buffer, data); err != nil {
-		slog.Error("execute svg template", "template", templatePath, "error", err)
-		return fmt.Errorf("execute template %q: %w", templatePath, err)
+	if err := parsedTemplate.ExecuteTemplate(&buffer, templateName, data); err != nil {
+		slog.Error("execute svg template", "template", templateName, "error", err)
+		return fmt.Errorf("execute template %q: %w", templateName, err)
 	}
 
-	output := strings.ReplaceAll(buffer.String(), "GH_DARK_MODE_ONLY", "gh-dark-mode-only")
-	if err := os.WriteFile(outputPath, []byte(output), 0o600); err != nil {
+	return writeSVG(filename, buffer.String())
+}
+
+func writeSVG(filename string, content string) error {
+	outputPath := filepath.Join(generatedDirectory, filename)
+	if err := os.WriteFile(outputPath, []byte(content), 0o600); err != nil {
 		slog.Error("write svg", "path", outputPath, "error", err)
 		return fmt.Errorf("write svg %q: %w", outputPath, err)
 	}
@@ -196,6 +284,7 @@ func buildLanguageTemplateData(
 	name string,
 	languages []internalmodel.LanguageStat,
 	compression string,
+	minimumHeight int,
 ) languageTemplateData {
 	// Display percentages are compressed before normalization so a single
 	// dominant language does not crowd out smaller-but-still-substantive
@@ -228,18 +317,22 @@ func buildLanguageTemplateData(
 	}
 
 	rows := packLanguageRows(items)
-	svgHeight := max(languagesChromeHeight+rows*languagesItemRowHeight, languagesMinSVGHeight)
+	svgHeight := max(
+		languagesChromeHeight+rows*languagesItemRowHeight,
+		languagesMinSVGHeight,
+		minimumHeight,
+	)
 	displayName := strings.TrimSpace(name)
 	if displayName == "" {
 		displayName = topRepositoryNameDefault
 	}
 
 	return languageTemplateData{
-		Name:                displayName,
-		Items:               items,
-		RowHeight:           languagesItemRowHeight,
-		SVGHeight:           svgHeight,
-		ForeignObjectHeight: svgHeight - 34,
+		Frame:         newCardFrame(0, svgHeight, languagesVerticalPadding),
+		Name:          displayName,
+		Items:         items,
+		RowHeight:     languagesItemRowHeight,
+		ListMaxHeight: rows * languagesMaxRowHeight,
 	}
 }
 
@@ -295,14 +388,7 @@ func buildTopReposTemplateData(
 		displayName = topRepositoryNameDefault
 	}
 
-	svgHeight := topReposSVGHeight(len(rows))
-
-	return topReposTemplateData{
-		Name:                displayName,
-		Repos:               rows,
-		SVGHeight:           svgHeight,
-		ForeignObjectHeight: svgHeight - topReposFrameHeight,
-	}
+	return topReposTemplateData{Name: displayName, Repos: rows}
 }
 
 func topReposSVGHeight(repoCount int) int {

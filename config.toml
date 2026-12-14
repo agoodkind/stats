@@ -32,6 +32,9 @@ require_languages = true
 excluded_repos = []
 # Drop language names (case-insensitive) from the languages chart.
 excluded_langs = []
+# Drop one language from one repo, written as "owner/name:language".
+# gksyntax stores generated C parsers that were copied from other projects.
+excluded_repo_langs = ["agoodkind/gksyntax:C"]
 
 # External repos (committed to but not owned). Their NAMES never appear in any SVG;
 # only aggregate counts and language bytes can.

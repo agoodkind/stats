@@ -120,6 +120,23 @@ type OverviewStats struct {
 	ContributedRepositories int    `json:"contributedRepositories"`
 }
 
+// ContributionDay is one square of the GitHub contribution graph. Week counts
+// from the oldest column, Weekday starts at 0 for Sunday, and Level is GitHub's
+// color step from 0 to 4.
+type ContributionDay struct {
+	Date    time.Time `json:"date"`
+	Week    int       `json:"week"`
+	Weekday int       `json:"weekday"`
+	Count   int       `json:"count"`
+	Level   int       `json:"level"`
+}
+
+// ContributionCalendar lists the last year of contribution days in date order.
+type ContributionCalendar struct {
+	Weeks int               `json:"weeks"`
+	Days  []ContributionDay `json:"days"`
+}
+
 // DiagnosticsSummary is the high-level scoreboard at the top of the
 // diagnostics report (counts, totals, flags).
 type DiagnosticsSummary struct {
@@ -153,9 +170,10 @@ type DiagnosticsReport struct {
 // renderer, bundling everything needed to produce the SVGs and the
 // diagnostics output.
 type StatsSummary struct {
-	Overview     OverviewStats     `json:"overview"`
-	Languages    []LanguageStat    `json:"languages"`
-	TopRepos     []RepoActivity    `json:"topRepos"`
-	Diagnostics  DiagnosticsReport `json:"diagnostics"`
-	Repositories []Repository      `json:"repositories"`
+	Overview     OverviewStats        `json:"overview"`
+	Languages    []LanguageStat       `json:"languages"`
+	TopRepos     []RepoActivity       `json:"topRepos"`
+	Calendar     ContributionCalendar `json:"calendar"`
+	Diagnostics  DiagnosticsReport    `json:"diagnostics"`
+	Repositories []Repository         `json:"repositories"`
 }

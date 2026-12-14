@@ -336,9 +336,9 @@ func serveCollectionGraphQL(
 		_, _ = io.WriteString(
 			writer,
 			`{"data":{"user":{"login":"sdk-user","name":"SDK User","repositories":{"nodes":[
-{"nameWithOwner":"me/recent-go","pushedAt":"`+recent+`","stargazers":{"totalCount":10},"forkCount":1,"languages":{"edges":[{"size":1000,"node":{"name":"Go","color":"#00ADD8"}},{"size":400,"node":{"name":"HTML"}}]}},
-{"nameWithOwner":"me/older-rust","pushedAt":"`+older+`","stargazers":{"totalCount":8},"forkCount":2,"languages":{"edges":[{"size":800,"node":{"name":"Rust","color":"#dea584"}}]}},
-{"nameWithOwner":"me/shared-sdk","pushedAt":"`+oldest+`","stargazers":{"totalCount":6},"languages":{"edges":[{"size":400,"node":{"name":"Go"}},{"size":400,"node":{"name":"TypeScript"}}]}},
+{"nameWithOwner":"me/recent-go","pushedAt":"`+recent+`","stargazerCount":10,"forkCount":1,"languages":{"edges":[{"size":1000,"node":{"name":"Go","color":"#00ADD8"}},{"size":400,"node":{"name":"HTML"}}]}},
+{"nameWithOwner":"me/older-rust","pushedAt":"`+older+`","stargazerCount":8,"forkCount":2,"languages":{"edges":[{"size":800,"node":{"name":"Rust","color":"#dea584"}}]}},
+{"nameWithOwner":"me/shared-sdk","pushedAt":"`+oldest+`","stargazerCount":6,"languages":{"edges":[{"size":400,"node":{"name":"Go"}},{"size":400,"node":{"name":"TypeScript"}}]}},
 {"nameWithOwner":"me/imported","pushedAt":"`+recent+`","languages":{"edges":[{"size":5000,"node":{"name":"C"}}]}},
 {"nameWithOwner":"me/forked-go","isFork":true,"languages":{"edges":[{"size":999,"node":{"name":"Go"}}]}},
 {"nameWithOwner":"me/excluded-repo","languages":{"edges":[{"size":555,"node":{"name":"Go"}}]}},

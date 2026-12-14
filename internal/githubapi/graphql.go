@@ -79,17 +79,17 @@ type pageInfo struct {
 }
 
 type repositoryNode struct {
-	NameWithOwner string             `json:"nameWithOwner"`
-	Description   string             `json:"description"`
-	IsFork        bool               `json:"isFork"`
-	IsArchived    bool               `json:"isArchived"`
-	IsDisabled    bool               `json:"isDisabled"`
-	IsPrivate     bool               `json:"isPrivate"`
-	PushedAt      string             `json:"pushedAt"`
-	UpdatedAt     string             `json:"updatedAt"`
-	Stargazers    totalCountNode     `json:"stargazers"`
-	ForkCount     int                `json:"forkCount"`
-	Languages     languageConnection `json:"languages"`
+	NameWithOwner  string             `json:"nameWithOwner"`
+	Description    string             `json:"description"`
+	IsFork         bool               `json:"isFork"`
+	IsArchived     bool               `json:"isArchived"`
+	IsDisabled     bool               `json:"isDisabled"`
+	IsPrivate      bool               `json:"isPrivate"`
+	PushedAt       string             `json:"pushedAt"`
+	UpdatedAt      string             `json:"updatedAt"`
+	StargazerCount int                `json:"stargazerCount"`
+	ForkCount      int                `json:"forkCount"`
+	Languages      languageConnection `json:"languages"`
 }
 
 type totalCountNode struct {
@@ -547,7 +547,7 @@ func mapRepositories(
 				IsArchived:    node.IsArchived,
 				IsDisabled:    node.IsDisabled,
 				IsPrivate:     node.IsPrivate,
-				Stars:         node.Stargazers.TotalCount,
+				Stars:         node.StargazerCount,
 				Forks:         node.ForkCount,
 				PushedAt:      parseGitHubTime(node.PushedAt),
 				UpdatedAt:     parseGitHubTime(node.UpdatedAt),

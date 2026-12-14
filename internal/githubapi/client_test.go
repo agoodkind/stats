@@ -88,7 +88,7 @@ func TestFetchViewerRepositoriesUsesAuthenticatedHTTPAndPagination(t *testing.T)
 
 			_, _ = io.WriteString(
 				writer,
-				`{"data":{"user":{"login":"sample","name":"Sample User","repositories":{"nodes":[{"nameWithOwner":"sample/second","stargazers":{"totalCount":7}}],"pageInfo":{"hasNextPage":false}},"repositoriesContributedTo":{"nodes":[{"nameWithOwner":"group/second"}],"pageInfo":{"hasNextPage":false}}}}}`,
+				`{"data":{"user":{"login":"sample","name":"Sample User","repositories":{"nodes":[{"nameWithOwner":"sample/second","stargazerCount":7}],"pageInfo":{"hasNextPage":false}},"repositoriesContributedTo":{"nodes":[{"nameWithOwner":"group/second"}],"pageInfo":{"hasNextPage":false}}}}}`,
 			)
 		}),
 	)

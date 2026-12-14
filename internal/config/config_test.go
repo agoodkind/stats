@@ -33,7 +33,8 @@ func TestLoadFromPath(t *testing.T) {
 		"exclude_forks = true\n" +
 		"require_languages = false\n" +
 		"excluded_repos = [\" owner/one \", \"owner/two\", \" \"]\n" +
-		"excluded_langs = [\"Java\", \" CSharp \", \" \"]\n\n" +
+		"excluded_langs = [\"Java\", \" CSharp \", \" \"]\n" +
+		"excluded_repo_langs = [\"Owner/Three:C\"]\n\n" +
 		"[contributed]\n" +
 		"include = \"public-only\"\n" +
 		"include_in_loc = false\n" +
@@ -107,6 +108,14 @@ func TestLoadFromPath(t *testing.T) {
 
 	if len(cfg.ExcludedLangs) != 2 {
 		t.Fatalf("excluded languages = %v, want two trimmed lowercase names", cfg.ExcludedLangs)
+	}
+
+	if !cfg.ExcludesRepoLanguage("owner/three", "c") ||
+		cfg.ExcludesRepoLanguage("owner/three", "Go") {
+		t.Fatalf(
+			"excluded repository languages = %v, want only C in owner/three",
+			cfg.ExcludedRepoLangs,
+		)
 	}
 
 	if cfg.ContributedInclude != config.ContributedPublicOnly {

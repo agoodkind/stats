@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -77,6 +78,29 @@ func TestCollectUsesProductionClientsAndPersistsHistory(t *testing.T) {
 		ContributedRepositories: 2,
 	}) {
 		t.Fatalf("overview = %+v", summary.Overview)
+	}
+
+	wantCalendar := model.ContributionCalendar{
+		Weeks: 2,
+		Days: []model.ContributionDay{
+			{
+				Date:    time.Date(2026, 5, 23, 0, 0, 0, 0, time.UTC),
+				Week:    0,
+				Weekday: 6,
+				Count:   0,
+				Level:   0,
+			},
+			{
+				Date:    time.Date(2026, 5, 24, 0, 0, 0, 0, time.UTC),
+				Week:    1,
+				Weekday: 0,
+				Count:   9,
+				Level:   4,
+			},
+		},
+	}
+	if !reflect.DeepEqual(summary.Calendar, wantCalendar) {
+		t.Fatalf("calendar = %+v, want %+v", summary.Calendar, wantCalendar)
 	}
 
 	if len(summary.Languages) != 3 || summary.Languages[0].Name != "Go" ||
@@ -218,6 +242,7 @@ func collectionConfig() config.Config {
 		ExcludedLangs: map[string]struct{}{
 			"html": {},
 		},
+		ExcludedRepoLangs:       map[string]struct{}{"me/older-rust:c": {}},
 		ExcludeArchived:         true,
 		ExcludeDisabled:         true,
 		ExcludeForks:            true,
@@ -313,7 +338,7 @@ func serveCollectionGraphQL(
 			writer,
 			`{"data":{"user":{"login":"sdk-user","name":"SDK User","repositories":{"nodes":[
 {"nameWithOwner":"me/recent-go","pushedAt":"`+recent+`","stargazers":{"totalCount":10},"forkCount":1,"languages":{"edges":[{"size":1000,"node":{"name":"Go","color":"#00ADD8"}},{"size":400,"node":{"name":"HTML"}}]}},
-{"nameWithOwner":"me/older-rust","pushedAt":"`+older+`","stargazers":{"totalCount":8},"forkCount":2,"languages":{"edges":[{"size":800,"node":{"name":"Rust","color":"#dea584"}}]}},
+{"nameWithOwner":"me/older-rust","pushedAt":"`+older+`","stargazers":{"totalCount":8},"forkCount":2,"languages":{"edges":[{"size":800,"node":{"name":"Rust","color":"#dea584"}},{"size":90000,"node":{"name":"C"}}]}},
 {"nameWithOwner":"me/shared-sdk","pushedAt":"`+oldest+`","stargazers":{"totalCount":6},"languages":{"edges":[{"size":400,"node":{"name":"Go"}},{"size":400,"node":{"name":"TypeScript"}}]}},
 {"nameWithOwner":"me/imported","pushedAt":"`+recent+`","languages":{"edges":[{"size":5000,"node":{"name":"C"}}]}},
 {"nameWithOwner":"me/forked-go","isFork":true,"languages":{"edges":[{"size":999,"node":{"name":"Go"}}]}},
@@ -331,6 +356,14 @@ func serveCollectionGraphQL(
 		_, _ = io.WriteString(
 			writer,
 			`{"data":{"user":{"contributionsCollection":{"contributionYears":[2026]}}}}`,
+		)
+	case strings.Contains(payload.Query, "ContributionCalendar("):
+		_, _ = io.WriteString(
+			writer,
+			`{"data":{"user":{"contributionsCollection":{"contributionCalendar":{"weeks":[`+
+				`{"contributionDays":[{"date":"2026-05-23","weekday":6,"contributionCount":0,"contributionLevel":"NONE"}]},`+
+				`{"contributionDays":[{"date":"2026-05-24","weekday":0,"contributionCount":9,"contributionLevel":"FOURTH_QUARTILE"}]}`+
+				`]}}}}}`,
 		)
 	case strings.Contains(payload.Query, "ActorID"):
 		_, _ = io.WriteString(writer, `{"data":{"user":{"id":"sdk-user-id"}}}`)

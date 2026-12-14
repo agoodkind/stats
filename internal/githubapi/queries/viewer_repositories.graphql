@@ -22,9 +22,7 @@ query ViewerRepositories($login: String!, $ownedCursor: String, $externalCursor:
         pushedAt
         updatedAt
         forkCount
-        stargazers {
-          totalCount
-        }
+        stargazerCount
         languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
           edges {
             size
@@ -57,9 +55,7 @@ query ViewerRepositories($login: String!, $ownedCursor: String, $externalCursor:
         pushedAt
         updatedAt
         forkCount
-        stargazers {
-          totalCount
-        }
+        stargazerCount
         languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
           edges {
             size

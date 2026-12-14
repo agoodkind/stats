@@ -12,7 +12,8 @@ import (
 const cacheQueryName = "cache"
 
 var statsImageURLPattern = regexp.MustCompile(
-	`https://raw\.githubusercontent\.com/agoodkind/stats/(?:master|main)/generated/(?:overview|languages|top_repos)\.svg(?:\?[^#"'<>[:space:]]*)?(?:#[A-Za-z0-9_-]+)?`,
+	`https://raw\.githubusercontent\.com/agoodkind/agoodkind/main/generated/` +
+		`(?:overview|languages|top_repos)\.svg(?:\?[^#"'<>[:space:]]*)?(?:#[A-Za-z0-9_-]+)?`,
 )
 
 // Update rewrites every stats image URL in content with the supplied cache key.

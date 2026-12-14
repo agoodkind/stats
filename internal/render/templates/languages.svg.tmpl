@@ -43,6 +43,8 @@ h2 {
 }
 
 ul {
+  display: flex;
+  flex-wrap: wrap;
   list-style: none;
   padding-left: 0;
   margin-top: 0;
@@ -50,7 +52,9 @@ ul {
 }
 
 li {
-  display: inline-flex;
+  display: flex;
+  box-sizing: border-box;
+  height: {{ .RowHeight }}px;
   font-size: 12px;
   margin-right: 2ch;
   align-items: center;

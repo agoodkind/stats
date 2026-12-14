@@ -10,9 +10,9 @@ import (
 func TestUpdateAddsCacheKeyAndPreservesFragments(t *testing.T) {
 	input := strings.Join(
 		[]string{
-			`<picture><source srcset="https://raw.githubusercontent.com/agoodkind/stats/master/generated/overview.svg#gh-dark-mode-only" /></picture>`,
-			`<img src="https://raw.githubusercontent.com/agoodkind/stats/master/generated/languages.svg" />`,
-			`<img src="https://raw.githubusercontent.com/agoodkind/stats/master/generated/top_repos.svg?cache=old#gh-dark-mode-only" />`,
+			`<picture><source srcset="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/overview.svg#gh-dark-mode-only" /></picture>`,
+			`<img src="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/languages.svg" />`,
+			`<img src="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/top_repos.svg?cache=old#gh-dark-mode-only" />`,
 		},
 		"\n",
 	)
@@ -44,7 +44,7 @@ func TestUpdateAddsCacheKeyAndPreservesFragments(t *testing.T) {
 
 func TestUpdateRejectsMissingCacheKey(t *testing.T) {
 	updatedContent, replacementCount, err := readmecache.Update(
-		"https://raw.githubusercontent.com/agoodkind/stats/master/generated/overview.svg",
+		"https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/overview.svg",
 		" ",
 	)
 	if err == nil || err.Error() != "cache key is required" {

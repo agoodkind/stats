@@ -39,9 +39,7 @@ $(GO_MK):
 
 .PHONY: generate
 
-check: lint test
-
 generate:
 	go run $(CMD) generate
 
-.DEFAULT_GOAL := check
+.DEFAULT_GOAL := build

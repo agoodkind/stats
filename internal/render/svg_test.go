@@ -232,6 +232,10 @@ func TestLanguagesHeightScalesWithWrappedRows(t *testing.T) {
 		)
 	}
 
+	if !strings.Contains(languagesSVG, `height: 22px;`) {
+		t.Fatal("languages.svg does not fix each row to the height the card reserves")
+	}
+
 	if labels := strings.Count(languagesSVG, `class="lang"`); labels != len(languages) {
 		t.Fatalf("rendered language labels = %d, want %d", labels, len(languages))
 	}

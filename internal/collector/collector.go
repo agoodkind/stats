@@ -183,6 +183,10 @@ func (collector *Collector) accumulateViews(
 // For example:
 //
 //	summary, err := collector.Collect(ctx, cfg)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(summary.Overview.Stars) // Output: 92
 func (collector *Collector) Collect(
 	ctx context.Context,
 	cfg internalconfig.Config,

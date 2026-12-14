@@ -388,9 +388,10 @@ func filterActiveOwned(
 }
 
 // buildCommitWeightMap maps each repository to its average per-commit recency
-// weight (weightedCommits / commits). The result is used as the language byte
-// multiplier so a repo's language bytes are reduced in proportion to how old
-// its commits are.
+// weight (weightedCommits / commits) times the viewer's share of its commits.
+// The result is used as the language byte multiplier so a repo's language
+// bytes are reduced in proportion to how old its commits are and how many of
+// them other people authored.
 func buildCommitWeightMap(
 	activities []internalmodel.RepoActivity,
 	floor float64,
@@ -406,7 +407,7 @@ func buildCommitWeightMap(
 			avg = floor
 		}
 
-		weights[activity.RepositoryName] = avg
+		weights[activity.RepositoryName] = avg * activity.AuthoredShare
 	}
 
 	return weights
@@ -530,7 +531,9 @@ func (collector *Collector) collectLanguages(
 
 		recencyWeight, ok := repoCommitWeights[repository.NameWithOwner]
 		if !ok {
-			recencyWeight = collector.recencyWeight(cfg, repository)
+			decision.Reason = "no_authored_commits"
+			decisions = append(decisions, decision)
+			continue
 		}
 
 		decision.Included = true

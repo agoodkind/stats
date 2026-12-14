@@ -138,7 +138,8 @@ type repositoryCommitActivityResponse struct {
 	Repository struct {
 		DefaultBranchRef struct {
 			Target struct {
-				History commitHistoryConnection `json:"history"`
+				AllCommits totalCountNode          `json:"allCommits"`
+				History    commitHistoryConnection `json:"history"`
 			} `json:"target"`
 		} `json:"defaultBranchRef"`
 	} `json:"repository"`
@@ -331,7 +332,7 @@ func (client *Client) FetchContributorActivity(
 			continue
 		}
 
-		commits, weightedCommits, additions, deletions, err := client.fetchRepositoryCommitActivity(
+		activity, additions, deletions, err := client.fetchRepositoryCommitActivity(
 			ctx,
 			activityQuery,
 			actorID,
@@ -353,18 +354,12 @@ func (client *Client) FetchContributorActivity(
 			continue
 		}
 
-		if commits <= 0 {
+		if activity.Commits <= 0 {
 			continue
 		}
 
-		activities = append(
-			activities,
-			internalmodel.RepoActivity{
-				RepositoryName:  repository.NameWithOwner,
-				Commits:         commits,
-				WeightedCommits: weightedCommits,
-			},
-		)
+		activity.RepositoryName = repository.NameWithOwner
+		activities = append(activities, activity)
 		totalAdditions += additions
 		totalDeletions += deletions
 	}
@@ -415,9 +410,9 @@ func (client *Client) fetchRepositoryCommitActivity(
 	now time.Time,
 	halfLife time.Duration,
 	floor float64,
-) (int, float64, int, int, error) {
-	commits := 0
-	weightedCommits := 0.0
+) (internalmodel.RepoActivity, int, int, error) {
+	var activity internalmodel.RepoActivity
+	var allCommits int
 	additions := 0
 	deletions := 0
 	cursor := ""
@@ -430,7 +425,7 @@ func (client *Client) fetchRepositoryCommitActivity(
 			Cursor:  optionalCursor(cursor),
 		})
 		if err != nil {
-			return 0, 0, 0, 0, err
+			return internalmodel.RepoActivity{}, 0, 0, err
 		}
 
 		envelope, err := client.doGraphQL(ctx, query, variables)
@@ -444,7 +439,7 @@ func (client *Client) fetchRepositoryCommitActivity(
 				err,
 			)
 
-			return 0, 0, 0, 0, fmt.Errorf(
+			return internalmodel.RepoActivity{}, 0, 0, fmt.Errorf(
 				"fetch repository commit activity for %s/%s: %w",
 				owner,
 				repo,
@@ -453,7 +448,10 @@ func (client *Client) fetchRepositoryCommitActivity(
 		}
 
 		if len(envelope.Errors) > 0 {
-			return 0, 0, 0, 0, fmt.Errorf("graphql error: %s", envelope.Errors[0].Message)
+			return internalmodel.RepoActivity{}, 0, 0, fmt.Errorf(
+				"graphql error: %s",
+				envelope.Errors[0].Message,
+			)
 		}
 
 		var data repositoryCommitActivityResponse
@@ -467,7 +465,7 @@ func (client *Client) fetchRepositoryCommitActivity(
 				err,
 			)
 
-			return 0, 0, 0, 0, fmt.Errorf(
+			return internalmodel.RepoActivity{}, 0, 0, fmt.Errorf(
 				"decode repository commit activity for %s/%s: %w",
 				owner,
 				repo,
@@ -475,14 +473,21 @@ func (client *Client) fetchRepositoryCommitActivity(
 			)
 		}
 
+		allCommits = data.Repository.DefaultBranchRef.Target.AllCommits.TotalCount
+
 		history := data.Repository.DefaultBranchRef.Target.History
 		for _, commit := range history.Nodes {
 			additions += commit.Additions
 			deletions += commit.Deletions
-			weightedCommits += commitRecencyWeight(commit.CommittedDate, now, halfLife, floor)
+			activity.WeightedCommits += commitRecencyWeight(
+				commit.CommittedDate,
+				now,
+				halfLife,
+				floor,
+			)
 		}
 
-		commits += len(history.Nodes)
+		activity.Commits += len(history.Nodes)
 		if !history.PageInfo.HasNextPage {
 			break
 		}
@@ -490,7 +495,11 @@ func (client *Client) fetchRepositoryCommitActivity(
 		cursor = history.PageInfo.EndCursor
 	}
 
-	return commits, weightedCommits, additions, deletions, nil
+	if allCommits > 0 {
+		activity.AuthoredShare = float64(activity.Commits) / float64(allCommits)
+	}
+
+	return activity, additions, deletions, nil
 }
 
 func commitRecencyWeight(

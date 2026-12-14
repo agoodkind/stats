@@ -130,9 +130,13 @@ compression = "sqrt"
 go run ./cmd/stats-gh -config ./config.toml generate    # write SVGs to generated/
 go run ./cmd/stats-gh -config ./config.toml diagnose    # print per-repo inclusion decisions
 go run ./cmd/stats-gh -config ./config.toml version     # print build version
-make check                                               # lint + format gates
+make build                                               # lint + format gates, then compile
 make generate                                            # shorthand for the generate command
 ```
+
+## Daily updates
+
+The [profile repository](https://github.com/agoodkind/agoodkind) runs `generate` every day and commits the SVGs and the views history to its own `generated/` folder.
 
 ## Attribution
 

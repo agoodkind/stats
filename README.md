@@ -1,24 +1,22 @@
 # GitHub stats in Go
 
-<!--
-https://github.community/t/support-theme-context-for-images-in-light-vs-dark-mode/147981/84
--->
-[![GitHub overview dark](https://github.com/agoodkind/stats/blob/master/generated/overview.svg#gh-dark-mode-only)](https://github.com/agoodkind/stats)
-[![GitHub languages dark](https://github.com/agoodkind/stats/blob/master/generated/languages.svg#gh-dark-mode-only)](https://github.com/agoodkind/stats)
-[![GitHub top repos dark](https://github.com/agoodkind/stats/blob/master/generated/top_repos.svg#gh-dark-mode-only)](https://github.com/agoodkind/stats)
-[![GitHub overview light](https://github.com/agoodkind/stats/blob/master/generated/overview.svg#gh-light-mode-only)](https://github.com/agoodkind/stats)
-[![GitHub languages light](https://github.com/agoodkind/stats/blob/master/generated/languages.svg#gh-light-mode-only)](https://github.com/agoodkind/stats)
-[![GitHub top repos light](https://github.com/agoodkind/stats/blob/master/generated/top_repos.svg#gh-light-mode-only)](https://github.com/agoodkind/stats)
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/column_left.svg#gh-dark-mode-only" /><img align="top" width="415" alt="GitHub statistics and top repositories" src="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/column_left.svg" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/column_right.svg#gh-dark-mode-only" /><img align="top" width="415" alt="Languages used" src="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/column_right.svg" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/contributions_3d.svg#gh-dark-mode-only" /><img align="top" width="834" alt="3D contribution graph" src="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/contributions_3d.svg" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/snake.svg#gh-dark-mode-only" /><img align="top" width="834" alt="Snake eating the contribution graph" src="https://raw.githubusercontent.com/agoodkind/agoodkind/main/generated/snake.svg" /></picture>
+</p>
 
-`stats-gh` is a Go CLI that collects GitHub profile statistics and writes three SVG assets (overview, language breakdown, top-repos cards) for your profile README. Every aggregation rule, scoring weight, and display option is driven by `config.toml`.
+`stats-gh` is a Go CLI that collects GitHub profile statistics and writes four SVG images for your profile README. Every aggregation rule, scoring weight, and display option is driven by `config.toml`.
 
 ## Outputs
 
 | File | Contents |
 | ---- | -------- |
-| `generated/overview.svg` | Header card with totals: Stars, Forks, All-time contributions, Lines of code changed, profile and repository views, public repos you own, open-source repos you contribute to. |
-| `generated/languages.svg` | Language breakdown across your active owned repos (optionally folded in with externals). Percentages are compressed so a single dominant language doesn't crowd out the rest. |
-| `generated/top_repos.svg` | 2-column card grid of your top repos. Each card shows the name, primary-language dot, description, star count, and last-pushed-ago. |
+| `generated/column_left.svg` | Two stacked cards. The first shows totals for stars, forks, contributions, changed lines, views, and repositories. The second shows your top repos with their language, description, star count, and last push. |
+| `generated/column_right.svg` | Language breakdown across your active owned repos, with outside repos as an option. Percentages are compressed to keep smaller languages visible. The card grows to match the height of the left column. |
+| `generated/contributions_3d.svg` | One block for each day of the last year. Taller blocks mean more contributions, on a square-root scale. |
+| `generated/snake.svg` | An animated snake that eats every day with contributions and then starts again. It stays still for visitors who reduce motion on their device. |
 | `generated/views_history.json` | Persisted profile-view counter plus per-repo daily traffic counts; the bot commits this alongside the SVGs so the views number accumulates across runs. |
 | `diagnose` subcommand stdout | One line per repository with the inclusion reason and recency weight. Not committed; for debugging. |
 
@@ -60,6 +58,7 @@ Inclusion rules for the public repos you own. A repo that fails any rule gets dr
 | `require_languages` | `true` | Drop repos GitHub has no language data for (typically empty repos). |
 | `excluded_repos` | `[]` | Full `owner/name` strings to drop. |
 | `excluded_langs` | `[]` | Case-insensitive language names to drop from the language chart. |
+| `excluded_repo_langs` | `[]` | Case-insensitive `owner/name:language` entries. Each one drops a single language of a single repo, such as generated code copied from another project. |
 
 ### `[contributed]`
 
@@ -110,6 +109,7 @@ exclude_forks = true
 require_languages = true
 excluded_repos = []
 excluded_langs = []
+excluded_repo_langs = []
 
 [contributed]
 include = "all"
@@ -141,3 +141,5 @@ The [profile repository](https://github.com/agoodkind/agoodkind) runs `generate`
 ## Attribution
 
 This project derives from [`jstrieb/github-stats`](https://github.com/jstrieb/github-stats) by Jacob Strieb and keeps the project under the GNU General Public License v3.0.
+
+Two other projects inspired the contribution images, which use original code here: [`Platane/snk`](https://github.com/Platane/snk) for the snake and [`yoshi389111/github-profile-3d-contrib`](https://github.com/yoshi389111/github-profile-3d-contrib) for the 3D graph.

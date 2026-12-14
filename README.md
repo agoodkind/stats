@@ -58,7 +58,6 @@ Inclusion rules for the public repos you own. A repo that fails any rule gets dr
 | `require_languages` | `true` | Drop repos GitHub has no language data for (typically empty repos). |
 | `excluded_repos` | `[]` | Full `owner/name` strings to drop. |
 | `excluded_langs` | `[]` | Case-insensitive language names to drop from the language chart. |
-| `excluded_repo_langs` | `[]` | Case-insensitive `owner/name:language` entries. Each one drops a single language of a single repo, such as generated code copied from another project. |
 
 ### `[contributed]`
 
@@ -109,7 +108,6 @@ exclude_forks = true
 require_languages = true
 excluded_repos = []
 excluded_langs = []
-excluded_repo_langs = []
 
 [contributed]
 include = "all"

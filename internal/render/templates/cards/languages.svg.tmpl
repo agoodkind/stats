@@ -1,124 +1,16 @@
-{{ define "languages_style" }}h2 {
-  margin-top: 0;
-  margin-bottom: 0.75em;
-  padding-left: 0.25em;
-  line-height: 21px;
-  font-size: 14px;
-  font-weight: 600;
-  color: rgb(3, 102, 214);
-  fill: rgb(3, 102, 214);
-}
-
-#gh-dark-mode-only:target h2 {
-  color: #58a6ff;
-  fill: #58a6ff;
-}
-
-ul {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-content: space-between;
-  max-height: {{ .ListMaxHeight }}px;
-  list-style: none;
-  padding-left: 0;
-  margin-top: 0;
-  margin-bottom: 0;
-}
-
-li {
-  display: flex;
-  box-sizing: border-box;
-  height: {{ .RowHeight }}px;
-  font-size: 12px;
-  margin-right: 2ch;
-  align-items: center;
-  flex-wrap: nowrap;
-  transform: translateX(-500%);
-  animation: slideIn 2s ease-in-out forwards;
-}
-
-div.ellipsis {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.octicon {
-  fill: rgb(88, 96, 105);
-  margin-right: 0.5ch;
-  vertical-align: top;
-}
-
-#gh-dark-mode-only:target .octicon {
-  color: #8b949e;
-  fill: #8b949e;
-}
-
-.progress {
-  display: flex;
-  height: 8px;
-  overflow: hidden;
-  background-color: rgb(225, 228, 232);
-  border-radius: 6px;
-  outline: 1px solid transparent;
-  margin-bottom: 1em;
-}
-
-#gh-dark-mode-only:target .progress {
-  background-color: rgba(110, 118, 129, 0.4);
-}
-
-.progress-item {
-  outline: 2px solid rgb(225, 228, 232);
-  border-collapse: collapse;
-}
-
-#gh-dark-mode-only:target .progress-item {
-  outline: 2px solid #393f47;
-}
-
-.lang {
-  font-weight: 600;
-  margin-right: 4px;
-  color: rgb(36, 41, 46);
-}
-
-#gh-dark-mode-only:target .lang {
-  color: #c9d1d9;
-}
-
-.percent {
-  color: rgb(88, 96, 105)
-}
-
-#gh-dark-mode-only:target .percent {
-  color: #8b949e;
-}
+{{ define "languages_style" }}.track { fill: rgb(225, 228, 232); }
+#gh-dark-mode-only:target .track { fill: #393f47; }
+.percent { text-anchor: end; }
 {{ end }}
-{{ define "languages" }}<rect x="5" y="{{ .Frame.Top }}" width="{{ .Frame.Width }}" height="{{ .Frame.Height }}" rx="6" ry="6" class="background" />
-<foreignObject x="21" y="{{ .Frame.ContentTop }}" width="{{ .Frame.ContentWidth }}" height="{{ .Frame.ContentHeight }}">
-<div xmlns="http://www.w3.org/1999/xhtml" class="ellipsis">
 
-<h2>{{ .Name }}&#39;s Languages Used</h2>
-
-<div>
-<span class="progress">
-{{ range .Items }}<span style="background-color: {{ .Color }};width: {{ printf "%.3f" .PercentageValue }}%;" class="progress-item"></span>{{ end }}
-</span>
-</div>
-
-<ul>
-{{ range $index, $language := .Items }}
-<li style="animation-delay: {{ $language.AnimationDelayMs }}ms;">
-<svg xmlns="http://www.w3.org/2000/svg" class="octicon" style="fill:{{ $language.Color }};" viewBox="0 0 16 16" version="1.1" width="16" height="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8z"></path></svg>
-<span class="lang">{{ $language.Name }}</span>
-<span class="percent">{{ $language.PercentageDisplay }}%</span>
-</li>
-{{ end }}
-</ul>
-
-</div>
-</foreignObject>{{ end }}
+{{ define "languages" }}<g transform="translate(0 {{ .Frame.Top }})">
+{{ template "frame" .Frame }}
+<text x="25" y="31" class="title">{{ .Name }}&#39;s Languages Used</text>
+<clipPath id="bar"><rect x="21" y="45" width="{{ .BarWidth }}" height="8" rx="4" /></clipPath>
+<g clip-path="url(#bar)"><rect x="21" y="45" width="{{ .BarWidth }}" height="8" class="track" />
+{{ range .Items }}<rect x="{{ .BarX }}" y="45" width="{{ .BarWidth }}" height="8" fill="{{ .Color }}" />
+{{ end }}</g>
+{{ range .Items }}<g transform="translate({{ .X }} {{ .Y }})"><g class="appear" style="animation-delay: {{ .AnimationDelayMs }}ms">
+<circle cx="6" cy="-4" r="4" fill="{{ .Color }}" class="dot" /><text x="17" class="lang strong">{{ .Name }}</text><text x="{{ .PercentX }}" class="percent muted">{{ .PercentageDisplay }}%</text>
+</g></g>
+{{ end }}</g>{{ end }}

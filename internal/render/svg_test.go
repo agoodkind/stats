@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -17,11 +19,9 @@ type renderedSVG struct {
 	ID      string   `xml:"id,attr"`
 	Width   int      `xml:"width,attr"`
 	Height  int      `xml:"height,attr"`
-	Frames  []struct {
-		Width  int `xml:"width,attr"`
-		Height int `xml:"height,attr"`
-	} `xml:"foreignObject"`
 }
+
+var groupOffsetPattern = regexp.MustCompile(`translate\(\d+ ([\d.]+)\)`)
 
 func TestWriteSVGsEscapesDangerousContent(t *testing.T) {
 	temporaryDirectory := t.TempDir()
@@ -48,8 +48,8 @@ func TestWriteSVGsEscapesDangerousContent(t *testing.T) {
 		},
 		TopRepos: []internalmodel.RepoActivity{
 			{
-				RepositoryName: `owner/repo<script>alert("repo")</script>`,
-				Description:    `desc <script>alert("d")</script>`,
+				RepositoryName: `owner/repo<b>"r"</b>`,
+				Description:    `desc <b>"d"</b>`,
 				LangColor:      "#00ADD8",
 				UpdatedAgo:     "today",
 				Commits:        42000,
@@ -65,10 +65,10 @@ func TestWriteSVGsEscapesDangerousContent(t *testing.T) {
 	topReposSVG, _ := readGeneratedSVG(t, temporaryDirectory, "column_left.svg")
 
 	for _, unescaped := range []string{
-		`<script>alert("repo")</script>`,
+		`<b>"r"</b>`,
 		`owner/`,
 		`A <script>alert("x")</script>`,
-		`<script>alert("d")</script>`,
+		`<b>"d"</b>`,
 	} {
 		if strings.Contains(topReposSVG, unescaped) {
 			t.Fatalf("top_repos.svg contains unsafe or untrimmed text %q", unescaped)
@@ -76,8 +76,8 @@ func TestWriteSVGsEscapesDangerousContent(t *testing.T) {
 	}
 
 	for _, expectedValue := range []string{
-		`repo&lt;script&gt;alert(&#34;repo&#34;)&lt;/script&gt;`,
-		`desc &lt;script&gt;alert(&#34;d&#34;)&lt;/script&gt;`,
+		`repo&lt;b&gt;&#34;r&#34;&lt;/b&gt;`,
+		`desc &lt;b&gt;&#34;d&#34;&lt;/b&gt;`,
 		`A &lt;script&gt;`,
 		`&amp;`,
 		`&#9733; 7`,
@@ -143,7 +143,7 @@ func TestTopReposHeightScalesWithRows(t *testing.T) {
 			repositories,
 			internalmodel.RepoActivity{
 				RepositoryName: "agoodkind/repo",
-				Description:    "test repository",
+				Description:    "a long description that does not fit on one line of the card",
 				LangColor:      "#00ADD8",
 				UpdatedAgo:     "today",
 				Stars:          index,
@@ -170,23 +170,16 @@ func TestTopReposHeightScalesWithRows(t *testing.T) {
 	}
 
 	topReposSVG, sixRepositories := readGeneratedSVG(t, temporaryDirectory, "column_left.svg")
-	if sixRepositories.Height != 554 || sixRepositories.Height <= oneRepository.Height ||
-		sixRepositories.Frames[1].Height != 272 {
-		t.Fatalf(
-			"six-repository dimensions = %+v, want height 554 and card content height 272 above baseline %d",
-			sixRepositories,
-			oneRepository.Height,
-		)
+	if sixRepositories.Height != 554 {
+		t.Fatalf("six-repository column height = %d, want 554", sixRepositories.Height)
+	}
+
+	if strings.Contains(topReposSVG, "of the card<") || !strings.Contains(topReposSVG, "…</text>") {
+		t.Fatalf("column_left.svg does not shorten a long description: %s", topReposSVG)
 	}
 
 	if cards := strings.Count(topReposSVG, `class="card"`); cards != len(repositories) {
 		t.Fatalf("rendered cards = %d, want %d", cards, len(repositories))
-	}
-
-	for _, cardStyle := range []string{`box-sizing: border-box;`, `height: 74px;`} {
-		if !strings.Contains(topReposSVG, cardStyle) {
-			t.Fatalf("top_repos.svg does not contain card style %q", cardStyle)
-		}
 	}
 }
 
@@ -237,25 +230,35 @@ func TestLanguagesHeightScalesWithWrappedRows(t *testing.T) {
 	}
 
 	languagesSVG, wrappedLanguages := readGeneratedSVG(t, temporaryDirectory, "column_right.svg")
-	if wrappedLanguages.Height <= oneLanguage.Height ||
-		wrappedLanguages.Frames[0].Height <= oneLanguage.Frames[0].Height {
+	if wrappedLanguages.Height <= oneLanguage.Height {
 		t.Fatalf(
-			"wrapped dimensions = %+v, want greater SVG and frame heights than %+v",
-			wrappedLanguages,
-			oneLanguage,
+			"column height for fifty languages = %d, want more than %d",
+			wrappedLanguages.Height,
+			oneLanguage.Height,
 		)
 	}
 
-	if !strings.Contains(languagesSVG, `height: 22px;`) {
-		t.Fatal("languages.svg does not fix each row to the height the card reserves")
+	for _, offset := range groupOffsetPattern.FindAllStringSubmatch(languagesSVG, -1) {
+		row, err := strconv.ParseFloat(offset[1], 64)
+		if err != nil {
+			t.Fatalf("parse row offset %q: %v", offset[1], err)
+		}
+
+		if int(row) > wrappedLanguages.Height-10 {
+			t.Fatalf(
+				"language row at %.1f is cut off in a %dpx image",
+				row,
+				wrappedLanguages.Height,
+			)
+		}
 	}
 
-	if labels := strings.Count(languagesSVG, `class="lang"`); labels != len(languages) {
+	if labels := strings.Count(languagesSVG, `class="lang strong"`); labels != len(languages) {
 		t.Fatalf("rendered language labels = %d, want %d", labels, len(languages))
 	}
 
 	for _, language := range languages {
-		if !strings.Contains(languagesSVG, ">"+language.Name+"</span>") {
+		if !strings.Contains(languagesSVG, ">"+language.Name+"</text>") {
 			t.Fatalf("languages.svg does not display %q", language.Name)
 		}
 	}
@@ -276,11 +279,14 @@ func readGeneratedSVG(t *testing.T, directory string, filename string) (string, 
 	if document.XMLName.Space != "http://www.w3.org/2000/svg" ||
 		document.ID != "gh-dark-mode-only" ||
 		document.Width != 415 ||
-		document.Height <= 0 ||
-		len(document.Frames) == 0 ||
-		document.Frames[0].Width != 373 ||
-		document.Frames[0].Height <= 0 {
+		document.Height <= 0 {
 		t.Fatalf("generated SVG %s has invalid dimensions or root: %+v", filename, document)
+	}
+
+	// WebKit draws animated HTML inside an SVG at its original size when the
+	// image is scaled down, which breaks the cards on iPhone.
+	if strings.Contains(string(contents), "foreignObject") {
+		t.Fatalf("generated SVG %s contains HTML content", filename)
 	}
 
 	return string(contents), document

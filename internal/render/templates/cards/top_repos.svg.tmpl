@@ -1,39 +1,11 @@
-<svg id="GH_DARK_MODE_ONLY" width="360" height="{{ .SVGHeight }}" xmlns="http://www.w3.org/2000/svg">
-<style>
-svg {
-  font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji;
-  font-size: 14px;
-  line-height: 21px;
-}
-
-#background {
-  width: calc(100% - 10px);
-  height: calc(100% - 10px);
-  fill: white;
-  stroke: rgb(225, 228, 232);
-  stroke-width: 1px;
-  rx: 6px;
-  ry: 6px;
-}
-
-#GH_DARK_MODE_ONLY:target #background {
-  fill: #0d1117;
-  stroke-width: 0.5px;
-}
-
-foreignObject {
-  width: calc(100% - 10px - 32px);
-  height: calc(100% - 10px - 32px);
-}
-
-.title {
+{{ define "top_repos_style" }}.title {
   font-size: 14px;
   font-weight: 600;
   color: rgb(3, 102, 214);
   padding: 0 0 0.5em 0.25em;
 }
 
-#GH_DARK_MODE_ONLY:target .title {
+#gh-dark-mode-only:target .title {
   color: #58a6ff;
 }
 
@@ -58,7 +30,7 @@ foreignObject {
   animation: slideIn 1.6s ease-in-out forwards;
 }
 
-#GH_DARK_MODE_ONLY:target .card {
+#gh-dark-mode-only:target .card {
   border-color: #30363d;
 }
 
@@ -71,7 +43,7 @@ foreignObject {
   text-overflow: ellipsis;
 }
 
-#GH_DARK_MODE_ONLY:target .card .name {
+#gh-dark-mode-only:target .card .name {
   color: #c9d1d9;
 }
 
@@ -84,7 +56,7 @@ foreignObject {
   white-space: nowrap;
 }
 
-#GH_DARK_MODE_ONLY:target .card .desc {
+#gh-dark-mode-only:target .card .desc {
   color: #8b949e;
 }
 
@@ -94,7 +66,7 @@ foreignObject {
   margin-top: auto;
 }
 
-#GH_DARK_MODE_ONLY:target .card .stats {
+#gh-dark-mode-only:target .card .stats {
   color: #8b949e;
 }
 
@@ -106,17 +78,9 @@ foreignObject {
   vertical-align: middle;
   margin-right: 5px;
 }
-
-@keyframes slideIn {
-  to {
-    transform: translateX(0);
-  }
-}
-</style>
-<g>
-<rect x="5" y="5" id="background" />
-<g>
-<foreignObject x="21" y="21" width="318" height="{{ .ForeignObjectHeight }}">
+{{ end }}
+{{ define "top_repos" }}<rect x="5" y="{{ .Frame.Top }}" width="{{ .Frame.Width }}" height="{{ .Frame.Height }}" rx="6" ry="6" class="background" />
+<foreignObject x="21" y="{{ .Frame.ContentTop }}" width="{{ .Frame.ContentWidth }}" height="{{ .Frame.ContentHeight }}">
 <div xmlns="http://www.w3.org/1999/xhtml">
 
 <div class="title">{{ .Name }}&#39;s Top GitHub Repos</div>
@@ -132,7 +96,4 @@ foreignObject {
 </div>
 
 </div>
-</foreignObject>
-</g>
-</g>
-</svg>
+</foreignObject>{{ end }}

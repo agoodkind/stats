@@ -2,6 +2,7 @@ package render_test
 
 import (
 	"encoding/xml"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,10 +17,10 @@ type renderedSVG struct {
 	ID      string   `xml:"id,attr"`
 	Width   int      `xml:"width,attr"`
 	Height  int      `xml:"height,attr"`
-	Frame   struct {
+	Frames  []struct {
 		Width  int `xml:"width,attr"`
 		Height int `xml:"height,attr"`
-	} `xml:"g>g>foreignObject"`
+	} `xml:"foreignObject"`
 }
 
 func TestWriteSVGsEscapesDangerousContent(t *testing.T) {
@@ -61,7 +62,7 @@ func TestWriteSVGsEscapesDangerousContent(t *testing.T) {
 		t.Fatalf("WriteSVGs returned error: %v", err)
 	}
 
-	topReposSVG, _ := readGeneratedSVG(t, temporaryDirectory, "top_repos.svg")
+	topReposSVG, _ := readGeneratedSVG(t, temporaryDirectory, "column_left.svg")
 
 	for _, unescaped := range []string{
 		`<script>alert("repo")</script>`,
@@ -91,7 +92,7 @@ func TestWriteSVGsEscapesDangerousContent(t *testing.T) {
 		}
 	}
 
-	overviewSVG, _ := readGeneratedSVG(t, temporaryDirectory, "overview.svg")
+	overviewSVG, _ := readGeneratedSVG(t, temporaryDirectory, "column_left.svg")
 
 	for _, expectedValue := range []string{
 		"1,000",
@@ -111,7 +112,7 @@ func TestWriteSVGsEscapesDangerousContent(t *testing.T) {
 		}
 	}
 
-	languagesSVG, _ := readGeneratedSVG(t, temporaryDirectory, "languages.svg")
+	languagesSVG, _ := readGeneratedSVG(t, temporaryDirectory, "column_right.svg")
 	if strings.Contains(languagesSVG, `<img src=x onerror=alert(1)>`) ||
 		strings.Contains(languagesSVG, `onload=`) {
 		t.Fatal("languages.svg contains an unsafe tag or event attribute")
@@ -158,9 +159,9 @@ func TestTopReposHeightScalesWithRows(t *testing.T) {
 		t.Fatalf("render one repository: %v", err)
 	}
 
-	_, oneRepository := readGeneratedSVG(t, temporaryDirectory, "top_repos.svg")
-	if oneRepository.Height != 150 {
-		t.Fatalf("one-repository height = %d, want 150", oneRepository.Height)
+	_, oneRepository := readGeneratedSVG(t, temporaryDirectory, "column_left.svg")
+	if oneRepository.Height != 390 {
+		t.Fatalf("one-repository column height = %d, want 390", oneRepository.Height)
 	}
 
 	summary.TopRepos = repositories
@@ -168,11 +169,11 @@ func TestTopReposHeightScalesWithRows(t *testing.T) {
 		t.Fatalf("render six repositories: %v", err)
 	}
 
-	topReposSVG, sixRepositories := readGeneratedSVG(t, temporaryDirectory, "top_repos.svg")
-	if sixRepositories.Height != 314 || sixRepositories.Height <= oneRepository.Height ||
-		sixRepositories.Frame.Height != 272 {
+	topReposSVG, sixRepositories := readGeneratedSVG(t, temporaryDirectory, "column_left.svg")
+	if sixRepositories.Height != 554 || sixRepositories.Height <= oneRepository.Height ||
+		sixRepositories.Frames[1].Height != 272 {
 		t.Fatalf(
-			"six-repository dimensions = %+v, want height 314 and frame height 272 above baseline %d",
+			"six-repository dimensions = %+v, want height 554 and card content height 272 above baseline %d",
 			sixRepositories,
 			oneRepository.Height,
 		)
@@ -204,6 +205,18 @@ func TestLanguagesHeightScalesWithWrappedRows(t *testing.T) {
 		{Name: "Assembly", Color: "#6E4C13", Weighted: 20},
 		{Name: "Swift", Color: "#F05138", Weighted: 10},
 	}
+
+	for index := range 40 {
+		languages = append(
+			languages,
+			internalmodel.LanguageStat{
+				Name:     fmt.Sprintf("Language %d", index),
+				Color:    "#F05138",
+				Weighted: 5,
+			},
+		)
+	}
+
 	summary := internalmodel.StatsSummary{
 		Overview:  internalmodel.OverviewStats{Name: "Alex Goodkind"},
 		Languages: languages[:1],
@@ -212,19 +225,20 @@ func TestLanguagesHeightScalesWithWrappedRows(t *testing.T) {
 		t.Fatalf("render one language: %v", err)
 	}
 
-	_, oneLanguage := readGeneratedSVG(t, temporaryDirectory, "languages.svg")
-	if oneLanguage.Height != 140 {
-		t.Fatalf("one-language height = %d, want 140", oneLanguage.Height)
+	_, oneLanguage := readGeneratedSVG(t, temporaryDirectory, "column_right.svg")
+	_, leftColumn := readGeneratedSVG(t, temporaryDirectory, "column_left.svg")
+	if oneLanguage.Height != leftColumn.Height {
+		t.Fatalf("column heights = %d and %d, want equal", leftColumn.Height, oneLanguage.Height)
 	}
 
 	summary.Languages = languages
 	if err := render.WriteSVGs(summary, render.Options{LanguagesCompression: "sqrt"}); err != nil {
-		t.Fatalf("render ten languages: %v", err)
+		t.Fatalf("render fifty languages: %v", err)
 	}
 
-	languagesSVG, wrappedLanguages := readGeneratedSVG(t, temporaryDirectory, "languages.svg")
+	languagesSVG, wrappedLanguages := readGeneratedSVG(t, temporaryDirectory, "column_right.svg")
 	if wrappedLanguages.Height <= oneLanguage.Height ||
-		wrappedLanguages.Frame.Height <= oneLanguage.Frame.Height {
+		wrappedLanguages.Frames[0].Height <= oneLanguage.Frames[0].Height {
 		t.Fatalf(
 			"wrapped dimensions = %+v, want greater SVG and frame heights than %+v",
 			wrappedLanguages,
@@ -261,10 +275,11 @@ func readGeneratedSVG(t *testing.T, directory string, filename string) (string, 
 
 	if document.XMLName.Space != "http://www.w3.org/2000/svg" ||
 		document.ID != "gh-dark-mode-only" ||
-		document.Width != 360 ||
+		document.Width != 415 ||
 		document.Height <= 0 ||
-		document.Frame.Width != 318 ||
-		document.Frame.Height <= 0 {
+		len(document.Frames) == 0 ||
+		document.Frames[0].Width != 373 ||
+		document.Frames[0].Height <= 0 {
 		t.Fatalf("generated SVG %s has invalid dimensions or root: %+v", filename, document)
 	}
 

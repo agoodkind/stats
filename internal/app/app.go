@@ -87,7 +87,7 @@ func runGenerate(ctx context.Context, cfg internalconfig.Config) error {
 	}
 
 	if err := internaloutput.WriteStdout(
-		"generated overview.svg, languages.svg, and top_repos.svg\n",
+		"generated column_left.svg, column_right.svg, contributions_3d.svg, and snake.svg\n",
 	); err != nil {
 		logger.ErrorContext(ctx, "write generate summary", "error", err)
 		return fmt.Errorf("write generate summary: %w", err)

@@ -31,8 +31,8 @@ const (
 	// languagesChromeHeight covers the h2, the progress bar, and the
 	// foreignObject vertical chrome above and below the language pills.
 	languagesChromeHeight = 90
-	// languagesItemRowHeight is the per-row pitch for li elements with the
-	// shared svg line-height of 21px plus a couple of pixels of slack.
+	// languagesItemRowHeight sets both the li height in the template and the
+	// height reserved for each row of the card.
 	languagesItemRowHeight = 22
 	// languagesContainerWidth is the inner width of the foreignObject the
 	// language list flows inside.
@@ -75,6 +75,7 @@ func (overviewTemplateData) svgTemplateMarker() {}
 type languageTemplateData struct {
 	Name                string
 	Items               []languageTemplateItem
+	RowHeight           int
 	SVGHeight           int
 	ForeignObjectHeight int
 }
@@ -236,6 +237,7 @@ func buildLanguageTemplateData(
 	return languageTemplateData{
 		Name:                displayName,
 		Items:               items,
+		RowHeight:           languagesItemRowHeight,
 		SVGHeight:           svgHeight,
 		ForeignObjectHeight: svgHeight - 34,
 	}

@@ -1,4 +1,4 @@
-# golangci-lint: generated_at=2026-11-10T10:36:31Z
+# golangci-lint: generated_at=2026-12-14T04:49:59Z
 cmd/stats-gh-readme-cache/main.go:79:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-09T13:57:51Z last_seen=2026-11-10T10:36:31Z
 cmd/stats-gh/main.go:65:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-09T13:57:51Z last_seen=2026-11-10T10:36:31Z
 internal/app/app.go:93:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-09T13:57:51Z last_seen=2026-11-10T10:36:31Z

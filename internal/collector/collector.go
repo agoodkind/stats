@@ -567,10 +567,6 @@ func (collector *Collector) collectLanguages(
 				continue
 			}
 
-			if cfg.ExcludesRepoLanguage(repository.NameWithOwner, language.Name) {
-				continue
-			}
-
 			weightedAccumulator := getAccumulator(weighted, language.Name, language.Color)
 			weightedAccumulator.bytes += language.Bytes
 			weightedAccumulator.weighted += float64(language.Bytes) * recencyWeight

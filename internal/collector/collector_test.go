@@ -242,7 +242,6 @@ func collectionConfig() config.Config {
 		ExcludedLangs: map[string]struct{}{
 			"html": {},
 		},
-		ExcludedRepoLangs:       map[string]struct{}{"me/older-rust:c": {}},
 		ExcludeArchived:         true,
 		ExcludeDisabled:         true,
 		ExcludeForks:            true,
@@ -338,7 +337,7 @@ func serveCollectionGraphQL(
 			writer,
 			`{"data":{"user":{"login":"sdk-user","name":"SDK User","repositories":{"nodes":[
 {"nameWithOwner":"me/recent-go","pushedAt":"`+recent+`","stargazers":{"totalCount":10},"forkCount":1,"languages":{"edges":[{"size":1000,"node":{"name":"Go","color":"#00ADD8"}},{"size":400,"node":{"name":"HTML"}}]}},
-{"nameWithOwner":"me/older-rust","pushedAt":"`+older+`","stargazers":{"totalCount":8},"forkCount":2,"languages":{"edges":[{"size":800,"node":{"name":"Rust","color":"#dea584"}},{"size":90000,"node":{"name":"C"}}]}},
+{"nameWithOwner":"me/older-rust","pushedAt":"`+older+`","stargazers":{"totalCount":8},"forkCount":2,"languages":{"edges":[{"size":800,"node":{"name":"Rust","color":"#dea584"}}]}},
 {"nameWithOwner":"me/shared-sdk","pushedAt":"`+oldest+`","stargazers":{"totalCount":6},"languages":{"edges":[{"size":400,"node":{"name":"Go"}},{"size":400,"node":{"name":"TypeScript"}}]}},
 {"nameWithOwner":"me/imported","pushedAt":"`+recent+`","languages":{"edges":[{"size":5000,"node":{"name":"C"}}]}},
 {"nameWithOwner":"me/forked-go","isFork":true,"languages":{"edges":[{"size":999,"node":{"name":"Go"}}]}},

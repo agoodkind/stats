@@ -73,8 +73,6 @@ type Config struct {
 	RequireLanguages bool
 	ExcludedRepos    map[string]struct{}
 	ExcludedLangs    map[string]struct{}
-	// ExcludedRepoLangs lists lowercase "owner/name:language" entries.
-	ExcludedRepoLangs map[string]struct{}
 
 	// External (contributed) repos behavior.
 	ContributedInclude        ContributedInclude
@@ -114,13 +112,12 @@ type recencyConfig struct {
 }
 
 type ownedConfig struct {
-	ExcludeArchived   *bool    `toml:"exclude_archived"`
-	ExcludeDisabled   *bool    `toml:"exclude_disabled"`
-	ExcludeForks      *bool    `toml:"exclude_forks"`
-	RequireLanguages  *bool    `toml:"require_languages"`
-	ExcludedRepos     []string `toml:"excluded_repos"`
-	ExcludedLangs     []string `toml:"excluded_langs"`
-	ExcludedRepoLangs []string `toml:"excluded_repo_langs"`
+	ExcludeArchived  *bool    `toml:"exclude_archived"`
+	ExcludeDisabled  *bool    `toml:"exclude_disabled"`
+	ExcludeForks     *bool    `toml:"exclude_forks"`
+	RequireLanguages *bool    `toml:"require_languages"`
+	ExcludedRepos    []string `toml:"excluded_repos"`
+	ExcludedLangs    []string `toml:"excluded_langs"`
 }
 
 type contributedConfig struct {
@@ -136,22 +133,6 @@ type topReposConfig struct {
 
 type languagesConfig struct {
 	Compression string `toml:"compression"`
-}
-
-// ExcludesRepoLanguage reports whether one language of one repository is left
-// out of the languages chart.
-//
-// It compares both names without regard to case. Other languages in the same
-// repository still count.
-//
-// For example:
-//
-//	cfg := config.Config{ExcludedRepoLangs: map[string]struct{}{"me/app:c": {}}}
-//	fmt.Println(cfg.ExcludesRepoLanguage("me/app", "C")) // Output: true
-func (cfg Config) ExcludesRepoLanguage(nameWithOwner string, language string) bool {
-	_, excluded := cfg.ExcludedRepoLangs[strings.ToLower(nameWithOwner+":"+language)]
-
-	return excluded
 }
 
 // DefaultPath returns the default config file path used when no -config flag is supplied.
@@ -198,7 +179,6 @@ func LoadFromPath(path string) (Config, error) {
 		RequireLanguages:          boolDefaultTrue(rawConfig.Owned.RequireLanguages),
 		ExcludedRepos:             stringSet(rawConfig.Owned.ExcludedRepos, false),
 		ExcludedLangs:             stringSet(rawConfig.Owned.ExcludedLangs, true),
-		ExcludedRepoLangs:         stringSet(rawConfig.Owned.ExcludedRepoLangs, true),
 		ContributedInclude:        ContributedAll,
 		ContributedIncludeInLOC:   boolDefaultTrue(rawConfig.Contributed.IncludeInLOC),
 		ContributedIncludeInLangs: boolDefaultTrue(rawConfig.Contributed.IncludeInLanguages),
